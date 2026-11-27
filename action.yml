@@ -1,5 +1,5 @@
 name: "GitHub Actions Cache & Spend Audit"
-description: "Audit GitHub Actions spend, CI Health Score, per-job billing rounding waste, cache thrashing, runner queue latency, artifact bloat, and workflow YAML anti-patterns with zero external infrastructure."
+description: "Audit GitHub Actions spend, billing rounding waste, 10GB cache thrashing, and workflow YAML with zero infra."
 author: "roylaurent"
 branding:
   icon: "activity"
