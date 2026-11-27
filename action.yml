@@ -1,0 +1,116 @@
+name: "GitHub Actions Cache & Spend Audit"
+description: "Audit GitHub Actions spend, CI Health Score, per-job billing rounding waste, cache thrashing, runner queue latency, artifact bloat, and workflow YAML anti-patterns with zero external infrastructure."
+author: "roylaurent"
+branding:
+  icon: "activity"
+  color: "blue"
+
+inputs:
+  token:
+    description: "GitHub token with actions:read (and contents:read for remote workflow linting)"
+    required: false
+    default: ${{ github.token }}
+  repo:
+    description: "Repository in owner/repo format (defaults to current repository)"
+    required: false
+    default: ${{ github.repository }}
+  days:
+    description: "Number of recent days of workflow runs to analyze"
+    required: false
+    default: "14"
+  max-runs:
+    description: "Maximum number of workflow runs to inspect"
+    required: false
+    default: "100"
+  deep-logs:
+    description: "Fetch a bounded sample of job logs to compute empirical cache hit/miss rates"
+    required: false
+    default: "false"
+  workflows-dir:
+    description: "Local directory containing GitHub Actions YAML workflows"
+    required: false
+    default: ".github/workflows"
+  cache-limit-gb:
+    description: "Repository cache storage cap in GB (default 10)"
+    required: false
+    default: "10"
+  fail-on-cache-pct:
+    description: "Exit non-zero if repository cache storage utilization exceeds this percentage (0 disables)"
+    required: false
+    default: "0"
+  fail-on-waste-usd:
+    description: "Exit non-zero if projected monthly waste exceeds this USD amount (0 disables)"
+    required: false
+    default: "0"
+  fail-on-score-below:
+    description: "Exit non-zero if CI Health Score (0-100) falls below this floor (0 disables)"
+    required: false
+    default: "0"
+  write-summary:
+    description: "Write the Markdown audit report to GITHUB_STEP_SUMMARY"
+    required: false
+    default: "true"
+
+outputs:
+  report-json:
+    description: "Path to the generated JSON audit report"
+    value: ${{ steps.audit.outputs.report_json }}
+  report-markdown:
+    description: "Path to the generated Markdown audit report"
+    value: ${{ steps.audit.outputs.report_md }}
+  report-html:
+    description: "Path to the generated single-file interactive HTML FinOps dashboard"
+    value: ${{ steps.audit.outputs.report_html }}
+  report-sarif:
+    description: "Path to the generated SARIF 2.1.0 report for GitHub Code Scanning"
+    value: ${{ steps.audit.outputs.report_sarif }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run gh-actions-audit
+      id: audit
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        ARGS=(
+          --repo "${{ inputs.repo }}"
+          --days "${{ inputs.days }}"
+          --max-runs "${{ inputs.max-runs }}"
+          --workflows-dir "${{ inputs.workflows-dir }}"
+          --cache-limit-gb "${{ inputs.cache-limit-gb }}"
+          --quiet
+        )
+        if [ "${{ inputs.deep-logs }}" = "true" ]; then
+          ARGS+=(--deep-logs)
+        fi
+        if [ "${{ inputs.fail-on-cache-pct }}" != "0" ]; then
+          ARGS+=(--fail-on-cache-pct "${{ inputs.fail-on-cache-pct }}")
+        fi
+        if [ "${{ inputs.fail-on-waste-usd }}" != "0" ]; then
+          ARGS+=(--fail-on-waste-usd "${{ inputs.fail-on-waste-usd }}")
+        fi
+        if [ "${{ inputs.fail-on-score-below }}" != "0" ]; then
+          ARGS+=(--fail-on-score-below "${{ inputs.fail-on-score-below }}")
+        fi
+
+        REPORT_MD="${RUNNER_TEMP}/gh-actions-audit.md"
+        REPORT_JSON="${RUNNER_TEMP}/gh-actions-audit.json"
+        REPORT_HTML="${RUNNER_TEMP}/gh-actions-audit.html"
+        REPORT_SARIF="${RUNNER_TEMP}/gh-actions-audit.sarif"
+
+        node "${{ github.action_path }}/bin/gh-actions-audit.mjs" "${ARGS[@]}" \
+          --format markdown --out "$REPORT_MD" \
+          --json-out "$REPORT_JSON" \
+          --html-out "$REPORT_HTML" \
+          --sarif-out "$REPORT_SARIF"
+
+        echo "report_md=$REPORT_MD" >> "$GITHUB_OUTPUT"
+        echo "report_json=$REPORT_JSON" >> "$GITHUB_OUTPUT"
+        echo "report_html=$REPORT_HTML" >> "$GITHUB_OUTPUT"
+        echo "report_sarif=$REPORT_SARIF" >> "$GITHUB_OUTPUT"
+
+        if [ "${{ inputs.write-summary }}" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          cat "$REPORT_MD" >> "$GITHUB_STEP_SUMMARY"
+        fi

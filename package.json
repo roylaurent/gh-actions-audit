@@ -1,0 +1,49 @@
+{
+  "name": "gh-actions-audit",
+  "version": "1.0.0",
+  "description": "Zero-infra GitHub Actions cache, spend, billing-rounding, and workflow optimization CLI & gh extension",
+  "type": "module",
+  "bin": {
+    "gh-actions-audit": "./bin/gh-actions-audit.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "scripts": {
+    "start": "node ./bin/gh-actions-audit.mjs",
+    "demo": "node ./bin/gh-actions-audit.mjs --demo",
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "github",
+    "github-actions",
+    "gh-extension",
+    "ci-cd",
+    "cache",
+    "finops",
+    "cost-optimization",
+    "cli",
+    "devops"
+  ],
+  "license": "MIT",
+  "author": "roylaurent",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/roylaurent/gh-actions-audit.git"
+  },
+  "homepage": "https://github.com/roylaurent/gh-actions-audit#readme",
+  "bugs": {
+    "url": "https://github.com/roylaurent/gh-actions-audit/issues"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "action.yml",
+    "gh-actions-audit",
+    "README.md",
+    "LICENSE"
+  ]
+}

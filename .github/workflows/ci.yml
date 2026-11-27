@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run unit and CLI tests
+        run: node --test test/*.test.mjs
+      - name: Dogfood workflow YAML lint
+        run: node ./bin/gh-actions-audit.mjs lint-yaml .github/workflows
+      - name: Verify demo mode
+        run: node ./bin/gh-actions-audit.mjs --demo --no-color > /dev/null
